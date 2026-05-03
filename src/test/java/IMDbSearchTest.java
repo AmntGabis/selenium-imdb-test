@@ -1,10 +1,17 @@
-import org.junit.jupiter.api.*;
-import org.openqa.selenium.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.firefox.FirefoxDriver;
-import org.openqa.selenium.support.ui.*;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
+import java.util.List;
 
 public class IMDbSearchTest {
 
@@ -27,25 +34,22 @@ public class IMDbSearchTest {
 
     @Test
     void searchMovieOnIMDb() {
-        // Navigation
         driver.get("https://www.imdb.com/");
 
-        // Checking title
+        dismissConsentIfPresent();
+        wait.until(ExpectedConditions.titleContains("IMDb"));
         Assertions.assertTrue(driver.getTitle().contains("IMDb"));
 
-        // Typing text in search box
         WebElement searchBox = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(By.id("suggestion-search"))
         );
         searchBox.sendKeys("Interstellar");
 
-        // Clicking search button
         WebElement searchButton = wait.until(
                 ExpectedConditions.elementToBeClickable(By.id("suggestion-search-button"))
         );
         searchButton.click();
 
-        // Selecting item from returned results
         WebElement firstResult = wait.until(
                 ExpectedConditions.elementToBeClickable(
                         By.cssSelector("a[href*='/title/tt0816692/']")
@@ -53,7 +57,6 @@ public class IMDbSearchTest {
         );
         firstResult.click();
 
-        // Verifying selected item
         WebElement movieTitle = wait.until(
                 ExpectedConditions.visibilityOfElementLocated(
                         By.cssSelector("span[data-testid='hero__primary-text']")
@@ -68,6 +71,24 @@ public class IMDbSearchTest {
     void tearDown() {
         if (driver != null) {
             driver.quit();
+        }
+    }
+
+    private void dismissConsentIfPresent() {
+        List<By> consentLocators = List.of(
+                By.cssSelector("button[data-testid='accept-button']"),
+                By.cssSelector("button[aria-label*='Accept']"),
+                By.cssSelector("button[mode='primary']"),
+                By.xpath("//button[contains(., 'Accept')]"),
+                By.xpath("//button[contains(., 'I agree')]")
+        );
+
+        for (By locator : consentLocators) {
+            List<WebElement> elements = driver.findElements(locator);
+            if (!elements.isEmpty() && elements.get(0).isDisplayed()) {
+                elements.get(0).click();
+                return;
+            }
         }
     }
 }
